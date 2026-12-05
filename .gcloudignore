@@ -9,3 +9,4 @@ frontend/dist/
 frontend/.angular/
 backend/bin/
 backend/*.exe
+*.mp4

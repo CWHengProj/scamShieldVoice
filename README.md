@@ -118,7 +118,10 @@ flowchart LR
    ```
    Open `http://localhost:4200` on desktop or mobile viewport.
 
-## Cloud Run Deployment
+## Live Cloud Run Deployment
+
+- **Live App URL (Singapore `asia-southeast1`)**: https://scamshield-family-chat-896896264093.asia-southeast1.run.app
+- **Alternate Cloud Run URL**: https://scamshield-family-chat-ynkx22gdzq-as.a.run.app
 
 See [`CLOUD_RUN.md`](./CLOUD_RUN.md) for both:
 - **Option A (1-Command Instant Demo)**: `gcloud run deploy scamshield-family-chat --source . --region asia-southeast1 --allow-unauthenticated --set-env-vars="STANDALONE_DEMO=true"`
