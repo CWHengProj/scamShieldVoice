@@ -127,6 +127,10 @@ func NewRouter(
 	if info, err := os.Stat(staticDir); err == nil && info.IsDir() {
 		fileServer := http.FileServer(http.Dir(staticDir))
 		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/" || strings.HasSuffix(r.URL.Path, "/index.html") {
+				fileServer.ServeHTTP(w, r)
+				return
+			}
 			cleanPath := filepath.Clean(strings.TrimPrefix(r.URL.Path, "/"))
 			target := filepath.Join(staticDir, cleanPath)
 			if st, err := os.Stat(target); err == nil && !st.IsDir() {

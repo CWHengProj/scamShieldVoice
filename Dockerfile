@@ -8,13 +8,14 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Build Go backend binary
-FROM golang:1.23-alpine AS backend-builder
+# Stage 2: Build & test Go backend binary
+FROM golang:alpine AS backend-builder
+ENV GOTOOLCHAIN=auto
 WORKDIR /backend
 COPY backend/go.mod ./
 RUN go mod download || true
 COPY backend/ ./
-RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -o /scamshield-server ./cmd/server
+RUN go mod tidy && go test ./... && CGO_ENABLED=0 GOOS=linux go build -o /scamshield-server ./cmd/server
 
 # Stage 3: Minimal production runtime for Google Cloud Run
 FROM alpine:3.20

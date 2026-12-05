@@ -1,0 +1,12 @@
+# ScamShield audio
+- remove friction of installing applications, most elderly already have Whatsapp installed
+- leverage the virality and forwardability of voice messages
+    - use scamshield posters as source of truth to reuse existing educational information
+    - use gemini 3.8 flash TTS to generate authentic voices, giving elderly a trustworthy, accurate and relatable way to learn how to stay away from scams
+- Demo
+    - left side is the UI to prepare personas and send
+        - for purpose of project, having a configurable menu to send but actually it will be a separate webpage
+            - backend scrapes with a cron schedule to find new bulletins and summarizes them into personable audio clips to share
+        - let the natural process of sharing and forwarding to happen for these messages to gain traction, opposite of scam chain messages. Works to improve the reliability ratio of chain messages too
+        - personas also have moods, URGENT and RELAXED, to appeal to different folks
+    - making use of elderly habits to forward and share information, ultimately people still value getting information from another person rather than from a web page

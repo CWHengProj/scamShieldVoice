@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+configs/
+data/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+backend/bin/
+backend/*.exe
