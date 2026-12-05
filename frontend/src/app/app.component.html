@@ -1,0 +1,325 @@
+<div class="workspace-shell">
+  <div class="whatsapp-window">
+    <!-- LEFT SCREEN: Bulletin, Persona, Tone & Send Controls -->
+    <aside
+      class="selector-pane"
+      [class.mobile-hidden]="mobileActivePane !== 'selector'"
+      aria-label="ScamShield Bulletin and Voice Selector"
+    >
+      <header class="pane-header">
+        <div class="pane-brand">
+          <div class="brand-badge" aria-hidden="true">SG</div>
+          <div>
+            <h1 class="pane-title">ScamShield Voice Studio</h1>
+            <p class="pane-subtitle">Pick an official bulletin &amp; voice to share</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="sync-btn"
+          (click)="refreshBulletins()"
+          [disabled]="isRefreshing"
+          title="Run NewsMaker to fetch latest ScamShield bulletins"
+        >
+          {{ isRefreshing ? 'Syncing...' : 'Sync' }}
+        </button>
+      </header>
+
+      <div class="selector-body">
+        <!-- Paginated Bulletins -->
+        <section class="control-section">
+          <div class="section-header">
+            <span class="section-label">1. ScamShield Bulletins ({{ totalItems }})</span>
+            @if (offlineMode) {
+              <span class="preview-pill">Preview</span>
+            }
+          </div>
+
+          @if (isLoading) {
+            <div class="loading-box">Loading official ScamShield bulletins...</div>
+          } @else {
+            <div class="bulletin-list">
+              @for (b of bulletins; track b.id) {
+                <button
+                  type="button"
+                  class="bulletin-card"
+                  [class.selected]="selectedBulletin?.id === b.id"
+                  (click)="selectBulletin(b)"
+                >
+                  <div class="bulletin-card-top">
+                    <span class="scam-tag">{{ b.scam_type }}</span>
+                    <span class="bulletin-date">{{ b.published_at | date: 'dd MMM yyyy' }}</span>
+                  </div>
+                  <div class="bulletin-card-title">{{ b.title }}</div>
+                  <p class="bulletin-card-summary">{{ b.summary }}</p>
+                </button>
+              }
+            </div>
+
+            <nav class="pagination-bar" aria-label="Bulletin pagination">
+              <button
+                type="button"
+                class="page-btn"
+                (click)="prevPage()"
+                [disabled]="currentPage <= 1"
+              >
+                Prev
+              </button>
+              <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+              <button
+                type="button"
+                class="page-btn"
+                (click)="nextPage()"
+                [disabled]="currentPage >= totalPages"
+              >
+                Next
+              </button>
+            </nav>
+          }
+        </section>
+
+        <!-- Persona Selector -->
+        <section class="control-section">
+          <div class="section-header">
+            <span class="section-label">2. Voice Persona</span>
+          </div>
+          <div class="persona-grid">
+            @for (p of personas; track p.id) {
+              <button
+                type="button"
+                class="persona-card"
+                [class.active]="selectedPersona.id === p.id"
+                (click)="selectPersona(p)"
+              >
+                <span class="persona-dot" [style.background-color]="p.avatarColor">
+                  {{ p.avatarText }}
+                </span>
+                <span class="persona-meta">
+                  <span class="persona-role">{{ p.label }}</span>
+                  <span class="persona-name">{{ p.displayName }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- Tone Selector -->
+        <section class="control-section">
+          <div class="section-header">
+            <span class="section-label">3. Voice Tone</span>
+          </div>
+          <div class="tone-row" role="group" aria-label="Voice tone">
+            @for (t of tones; track t.id) {
+              <button
+                type="button"
+                class="tone-btn"
+                [class.active]="selectedTone === t.id"
+                [class.urgent]="t.id === 'urgent'"
+                (click)="selectTone(t.id)"
+              >
+                {{ t.label }}
+              </button>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- Send Action Footer -->
+      <footer class="selector-footer">
+        <button
+          type="button"
+          class="send-voice-btn"
+          (click)="sendSelectedBulletinToChat()"
+          [disabled]="!selectedBulletin"
+        >
+          Send Voice Note to Family Chat →
+        </button>
+        <button
+          type="button"
+          class="mobile-switch-btn"
+          (click)="openMobilePane('chat')"
+        >
+          View Family Chat
+        </button>
+      </footer>
+    </aside>
+
+    <!-- RIGHT SCREEN: Clean WhatsApp Group Chat -->
+    <section
+      class="chat-pane"
+      [class.mobile-hidden]="mobileActivePane !== 'chat'"
+      aria-label="WhatsApp Family Group Chat"
+    >
+      <header class="wa-chat-header">
+        <button
+          type="button"
+          class="mobile-back-btn"
+          (click)="openMobilePane('selector')"
+          aria-label="Back to bulletin selector"
+        >
+          ←
+        </button>
+        <div class="group-avatar" aria-hidden="true">AF</div>
+        <div class="group-meta">
+          <div class="group-title-row">
+            <h2 class="group-title">Ah Gong &amp; Ah Ma Family ❤️</h2>
+          </div>
+          <p class="group-subtitle">
+            @if (typingMember) {
+              <span class="typing-status">{{ typingMember.name }} is typing...</span>
+            } @else {
+              <span>Ah Ma, Ah Gong, Auntie Linda, You</span>
+            }
+          </p>
+        </div>
+        <span class="verified-gov-pill" title="Official ScamShield Singapore bulletins">
+          ScamShield Verified
+        </span>
+      </header>
+
+      <main class="chat-stream" #chatScroll>
+        @for (msg of messages; track msg.id) {
+          @if (msg.senderRole === 'system') {
+            <div class="system-row">
+              <span class="system-pill">{{ msg.text }}</span>
+            </div>
+          } @else if (msg.senderRole === 'elderly') {
+            <div class="msg-row incoming">
+              <div class="bubble incoming-bubble">
+                <div class="sender-name" [style.color]="msg.senderColor">
+                  {{ msg.senderName }}
+                </div>
+                <p class="msg-text">{{ msg.text }}</p>
+                <div class="msg-meta">
+                  <span class="msg-time">{{ msg.timestamp }}</span>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="msg-row outgoing">
+              <div class="bubble outgoing-bubble">
+                @if (msg.clip && msg.persona) {
+                  <div class="voice-note-box">
+                    <div
+                      class="persona-avatar"
+                      [style.background-color]="msg.persona.avatarColor"
+                    >
+                      {{ msg.persona.avatarText }}
+                    </div>
+
+                    <button
+                      type="button"
+                      class="play-btn"
+                      (click)="togglePlay(msg)"
+                      [attr.aria-label]="msg.isPlaying ? 'Pause voice note' : 'Play voice note'"
+                    >
+                      {{ msg.isPlaying ? '❚❚' : '▶' }}
+                    </button>
+
+                    <div class="voice-body">
+                      <div class="waveform">
+                        @for (bar of waveformBars; track $index) {
+                          <span
+                            class="wave-bar"
+                            [class.filled]="isBarFilled(msg, $index)"
+                            [style.height.%]="bar"
+                          ></span>
+                        }
+                      </div>
+                      <div class="voice-meta-row">
+                        <span>{{ formatDuration(msg.clip.duration_sec) }}</span>
+                        <span class="voice-tag">
+                          {{ msg.persona.displayName }} · {{ msg.tone | titlecase }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="transcript-section">
+                    <button
+                      type="button"
+                      class="transcript-toggle"
+                      (click)="toggleTranscript(msg)"
+                    >
+                      {{ msg.showTranscript ? 'Hide transcript' : 'Read transcript' }}
+                    </button>
+                    @if (msg.showTranscript) {
+                      <p class="transcript-text">"{{ msg.clip.script }}"</p>
+                    }
+                  </div>
+                }
+
+                @if (msg.bulletin) {
+                  <div class="scamshield-card">
+                    <div class="scamshield-card-header">
+                      <span class="gov-badge">HEARD FROM OFFICIAL SCAMSHIELD SG</span>
+                      <span class="card-scam-type">{{ msg.bulletin.scam_type }}</span>
+                    </div>
+                    <div class="scamshield-card-title">{{ msg.bulletin.title }}</div>
+                    <p class="scamshield-card-summary">{{ msg.bulletin.summary }}</p>
+                    <a
+                      class="scamshield-link"
+                      [href]="msg.bulletin.poster_url || msg.bulletin.source_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View official ScamShield bulletin ↗
+                    </a>
+                  </div>
+                }
+
+                <div class="msg-meta">
+                  <span class="msg-time">{{ msg.timestamp }}</span>
+                  <span class="blue-ticks" aria-label="Read">✓✓</span>
+                </div>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Automatic Typing Indicator ("..." bubble) -->
+        @if (typingMember) {
+          <div class="msg-row incoming">
+            <div class="bubble incoming-bubble typing-bubble">
+              <div class="sender-name" [style.color]="typingMember.color">
+                {{ typingMember.name }}
+              </div>
+              <div class="typing-dots" aria-label="Typing">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+        }
+      </main>
+
+      <!-- Typical WhatsApp Bottom Input Bar (Visual Chrome) -->
+      <footer class="wa-input-chrome">
+        <div class="wa-input-pill">
+          <span class="wa-emoji" aria-hidden="true">☺</span>
+          <span class="wa-placeholder">Type a message</span>
+        </div>
+        <button
+          type="button"
+          class="wa-send-btn"
+          (click)="sendSelectedBulletinToChat()"
+          [disabled]="!selectedBulletin"
+          aria-label="Send message"
+          title="Send selected voice note"
+        >
+          <svg
+            class="wa-send-icon"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+        </button>
+      </footer>
+    </section>
+  </div>
+</div>
